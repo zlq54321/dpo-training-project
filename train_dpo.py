@@ -136,6 +136,9 @@ def main():
     parser.add_argument("--use_4bit", action="store_true", help="Use 4-bit quantization")
     parser.add_argument("--use_flash_attention", action="store_true", help="Use Flash Attention 2")
 
+    # Resume training
+    parser.add_argument("--resume_from_checkpoint", type=str, default=None, help="Path to checkpoint to resume training from")
+
     args = parser.parse_args()
 
     # Print training info on main process only
@@ -261,7 +264,7 @@ def main():
         lr_scheduler_type="cosine",
         logging_steps=25,
         save_steps=200,
-        save_total_limit=3,
+        save_total_limit=10,
         eval_strategy="steps",
         eval_steps=700,
         bf16=torch.cuda.is_bf16_supported(),
@@ -319,7 +322,7 @@ def main():
         print("Starting DPO training...")
         print(f"Monitor with: tensorboard --logdir {args.output_dir}/runs")
 
-    trainer.train()
+    trainer.train(resume_from_checkpoint=args.resume_from_checkpoint)
 
     # Save final model
     trainer.save_model()

@@ -94,7 +94,7 @@ accelerate launch --config_file configs/accelerate_config.yaml train_dpo.py \
 
 ```bash
 uv run accelerate launch --config_file configs/accelerate_config.yaml train_dpo.py \
-    --model_id "../sft-training-project/outputs/sft-mistral7b-zero3/" \
+    --model_id "../sft-training-project/outputs/sft-mistral7b-zero3/checkpoint-400" \
     --output_dir "./outputs/dpo-mistral7b-full-zero3" \
     --dataset_name "../datasets/Anthropic/hh-rlhf" \
     --per_device_train_batch_size 1 \
@@ -105,19 +105,20 @@ uv run accelerate launch --config_file configs/accelerate_config.yaml train_dpo.
     --max_prompt_length 2048 \
     --max_length 2048 
 ```
+
 ```
-  uv run accelerate launch --config_file configs/accelerate_config.yaml train_dpo.py \
-      --model_id "../sft-training-project/outputs/sft-mistral7b-zero3/" \
-      --output_dir "./outputs/dpo-mistral7b-lora" \
-      --dataset_name "../datasets/Anthropic/hh-rlhf" \
-      --use_lora \
-      --lora_r 1024 \
-      --lora_alpha 1024 \
-      --per_device_train_batch_size 16 \
-      --gradient_accumulation_steps 1 \
-      --learning_rate 1e-4 \
-      --beta 0.1 \
-      --num_train_epochs 1
+uv run accelerate launch --config_file configs/accelerate_config.yaml train_dpo.py \
+    --model_id "../sft-training-project/outputs/sft-mistral7b-zero3/checkpoint-400" \
+    --output_dir "./outputs/dpo-mistral7b-lora" \
+    --dataset_name "../datasets/Anthropic/hh-rlhf" \
+    --use_lora \
+    --lora_r 1024 \
+    --lora_alpha 1024 \
+    --per_device_train_batch_size 4 \
+    --gradient_accumulation_steps 1 \
+    --learning_rate 5e-6 \
+    --beta 0.1 \
+    --num_train_epochs 1
 ```
 
 **配置说明**：
@@ -272,12 +273,34 @@ mixed_precision: bf16  # 或 fp16
 
 ### 断点恢复训练
 
+使用 `--resume_from_checkpoint` 参数从保存的检查点继续训练：
+
 ```bash
-accelerate launch --config_file configs/accelerate_config.yaml train_dpo.py \
-    --model_id "./outputs/dpo-model/checkpoint-500" \
-    --output_dir "./outputs/dpo-model-continued" \
-    # ... 其他参数
+# 从指定检查点恢复 DPO 训练
+uv run accelerate launch --config_file configs/accelerate_config.yaml train_dpo.py \
+    --model_id "mistralai/Mistral-7B-Instruct-v0.2" \
+    --output_dir "./outputs/dpo-mistral7b-continued" \
+    --dataset_name "Anthropic/hh-rlhf" \
+    --use_lora \
+    --per_device_train_batch_size 4 \
+    --learning_rate 5e-6 \
+    --resume_from_checkpoint "./outputs/dpo-mistral7b-lora/checkpoint-500"
+
+# 或使用不同的参数恢复训练
+uv run accelerate launch --config_file configs/accelerate_config.yaml train_dpo.py \
+    --model_id "../sft-training-project/outputs/sft-mistral7b-zero3/checkpoint-400" \
+    --output_dir "./outputs/dpo-mistral7b-resumed" \
+    --dataset_name "../datasets/Anthropic/hh-rlhf" \
+    --use_lora \
+    --per_device_train_batch_size 2 \
+    --learning_rate 1e-6 \
+    --resume_from_checkpoint "./outputs/dpo-mistral7b-lora/checkpoint-800"
 ```
+
+**注意**：
+- `--model_id` 是基础模型，`--resume_from_checkpoint` 是要恢复的检查点
+- 检查点路径应指向具体的 checkpoint 目录（如 `checkpoint-500`）
+- 恢复训练时可以修改超参数（学习率、批次大小等）
 
 ## 最佳实践
 
